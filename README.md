@@ -46,6 +46,10 @@ Run `./build.py` again to apply changes. Unchanged apps are left alone. Removing
 
 If an icon is missing, check that the Finder extension is enabled in System Settings. Another sync app may already manage that folder.
 
+## AI disclosure
+
+AI coding agents helped develop this project. The 21 icons were created with OpenAI’s GPT-6.3 Astra as editable SVGs and exported as transparent PNGs.
+
 ## License
 
 The code and original icons are available under the [MIT License](LICENSE).
