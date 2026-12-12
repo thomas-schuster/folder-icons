@@ -1,0 +1,7 @@
+[
+  {
+    "id": "development",
+    "icon": "icons/development.png",
+    "folders": ["~/development"]
+  }
+]
