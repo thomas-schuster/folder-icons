@@ -2,6 +2,7 @@
   {
     "id": "development",
     "icon": "icons/development.png",
+    "symbol": "chevron.left.forwardslash.chevron.right",
     "folders": ["~/development"]
   }
 ]

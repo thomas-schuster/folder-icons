@@ -26,7 +26,9 @@ The script installs a small, locally signed Finder Sync app per entry in `~/Appl
 | <img src="icons/design.png" width="26" alt=""> [design](icons/design.png) | <img src="icons/gaming.png" width="26" alt=""> [gaming](icons/gaming.png) | <img src="icons/home.png" width="26" alt=""> [home](icons/home.png) |
 | <img src="icons/work.png" width="26" alt=""> [work](icons/work.png) | <img src="icons/finance.png" width="26" alt=""> [finance](icons/finance.png) | <img src="icons/travel.png" width="26" alt=""> [travel](icons/travel.png) |
 
-Or add your own square PNG with a transparent background to [icons/](icons/). Editable SVGs are included.
+You can also add a square PNG with a transparent background to [icons/](icons/). Editable SVGs are included.
+
+For a flat sidebar icon, set `symbol` to an SF Symbol name such as `chevron.left.forwardslash.chevron.right`. The PNG remains the app icon and fallback. Remove `symbol` to use only the PNG, which Finder may display on a rounded tile.
 
 ## Use more than one icon
 
@@ -34,7 +36,7 @@ Give each entry a unique `id` (letters, digits and hyphens). List each folder on
 
 ```json
 [
-  { "id": "development", "icon": "icons/development.png", "folders": ["~/development"] },
+  { "id": "development", "icon": "icons/development.png", "symbol": "chevron.left.forwardslash.chevron.right", "folders": ["~/development"] },
   { "id": "projects", "icon": "icons/layers.png", "folders": ["~/Projects", "~/Design"] }
 ]
 ```

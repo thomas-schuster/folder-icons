@@ -45,7 +45,7 @@ def write_plist(path: Path, data: dict):
         plistlib.dump(data, f)
 
 
-def make_icns(src: Path, dest: Path):
+def make_icns(src: Path, dest: Path, sidebar_tool: Path):
     with tempfile.TemporaryDirectory() as tmp:
         iconset = Path(tmp) / "icon.iconset"
         iconset.mkdir()
@@ -54,6 +54,7 @@ def make_icns(src: Path, dest: Path):
                 px = size * scale
                 name = f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
                 run("sips", "-s", "format", "png", "-z", px, px, src, "--out", iconset / name, quiet=True)
+        run(sidebar_tool, src, iconset)
         run("iconutil", "-c", "icns", iconset, "-o", dest)
 
 
@@ -61,7 +62,9 @@ def swiftc(out: Path, sources, extra=()):
     run("xcrun", "swiftc", "-O", "-target", f"arm64-apple-macos{MIN_OS}", *extra, "-o", out, *sources)
 
 
-def bundle_plist(bundle_id, name, exe, pkg_type, **extra):
+def bundle_plist(bundle_id, name, exe, pkg_type, symbol=None, **extra):
+    if symbol:
+        extra['CFBundleIcons'] = {'CFBundlePrimaryIcon': {'CFBundleSymbolName': symbol}}
     return {
         "CFBundleIdentifier": bundle_id,
         "CFBundleName": name,
@@ -83,8 +86,10 @@ def load_config():
     config = {}
     seen = set()
     for index, entry in enumerate(entries, 1):
-        if not isinstance(entry, dict) or set(entry) - {'id', 'icon', 'folders', 'name'}:
-            raise ValueError(f'Entry {index}: expected id, icon, folders and optionally name')
+        if not isinstance(entry, dict) or set(entry) - {'id', 'icon', 'folders', 'name', 'symbol'}:
+            raise ValueError(f'Entry {index}: expected id, icon, folders and optionally name or symbol')
+        if 'symbol' in entry and (not isinstance(entry['symbol'], str) or not entry['symbol'].strip()):
+            raise ValueError(f'Entry {index}: expected a non-empty SF Symbol name')
         eid = entry.get('id')
         if not isinstance(eid, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,62}', eid):
             raise ValueError(f'Entry {index}: invalid id (use letters, digits and hyphens)')
@@ -123,7 +128,7 @@ def load_config():
 
 def fingerprint(entry):
     digest = hashlib.sha256(json.dumps(entry, sort_keys=True).encode())
-    for source in (Path(__file__), ROOT / 'Sources/App/main.swift',
+    for source in (Path(__file__), ROOT / 'Sources/App/main.swift', ROOT / 'Sources/SidebarIcon.swift',
                    ROOT / 'Sources/Extension/FolderIconSync.swift', ROOT / entry['icon']):
         digest.update(source.read_bytes())
     return digest.hexdigest()
@@ -131,6 +136,8 @@ def fingerprint(entry):
 
 def build(config, stage):
     host_bin = stage / "host"
+    sidebar_tool = stage / "SidebarIcon"
+    swiftc(sidebar_tool, [ROOT / 'Sources/SidebarIcon.swift'])
     ext_bin = stage / "FolderIconSync"
     ent = stage / 'sandbox.entitlements'
     write_plist(ent, {'com.apple.security.app-sandbox': True})
@@ -148,15 +155,16 @@ def build(config, stage):
         for d in (app / "MacOS", app / "Resources", appex / "MacOS", appex / "Resources"):
             d.mkdir(parents=True, exist_ok=True)
 
-        make_icns(ROOT / e["icon"], app / "Resources" / "icon.icns")
+        make_icns(ROOT / e["icon"], app / "Resources" / "icon.icns", sidebar_tool)
         shutil.copy2(app / "Resources" / "icon.icns", appex / "Resources" / "icon.icns")
         shutil.copy2(host_bin, app / "MacOS" / "FolderIcons")
         shutil.copy2(ext_bin, appex / "MacOS" / "FolderIconSync")
 
         write_plist(app / "Info.plist", bundle_plist(app_id, name, "FolderIcons", "APPL",
-                                                    LSUIElement=True, FIHash=fingerprint(e)))
+                                                    symbol=e.get('symbol'), LSUIElement=True, FIHash=fingerprint(e)))
         write_plist(appex / "Info.plist", bundle_plist(
             f"{app_id}.sync", name, "FolderIconSync", "XPC!",
+            symbol=e.get('symbol'),
             NSExtension={
                 "NSExtensionPointIdentifier": "com.apple.FinderSync",
                 "NSExtensionPrincipalClass": "FolderIconSync",
